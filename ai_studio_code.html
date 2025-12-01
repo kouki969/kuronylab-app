@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医療・学習用 文章整形ツール</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+            flex-wrap: wrap;
+        }
+
+        .box {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+            color: #555;
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            font-size: 16px;
+            line-height: 1.6;
+            box-sizing: border-box;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 1000px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+
+        #formatBtn {
+            background-color: #3498db;
+            color: white;
+        }
+
+        #formatBtn:hover {
+            background-color: #2980b9;
+        }
+
+        #copyBtn {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        #copyBtn:hover {
+            background-color: #27ae60;
+        }
+
+        #clearBtn {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        #clearBtn:hover {
+            background-color: #7f8c8d;
+        }
+
+        /* 成功メッセージ */
+        #message {
+            position: fixed;
+            bottom: 20px;
+            background: #333;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>文章リスト整形ツール</h1>
+
+    <div class="container">
+        <div class="box">
+            <label for="input">入力（整形前の文章）</label>
+            <textarea id="input" placeholder="ここに文章を貼り付けてください...&#10;例：...みられている。1. 大殿筋は..."></textarea>
+        </div>
+        
+        <div class="box">
+            <label for="output">出力（整形後の文章）</label>
+            <textarea id="output" readonly placeholder="ボタンを押すとここに整形された文章が表示されます。"></textarea>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="clearBtn" onclick="clearText()">クリア</button>
+        <button id="formatBtn" onclick="formatText()">整形する</button>
+        <button id="copyBtn" onclick="copyToClipboard()">コピーする</button>
+    </div>
+
+    <div id="message">コピーしました！</div>
+
+    <script>
+        function formatText() {
+            const input = document.getElementById('input').value;
+            
+            // 何も入力されていない場合は終了
+            if (!input.trim()) return;
+
+            let formatted = input;
+
+            // 整形ロジック
+            // 1. 文中の「数字. 」（例: 1. ）を見つけて、その前に改行を入れる
+            //    ただし、すでに改行されている場合は重複しないように処理
+            formatted = formatted.replace(/([0-9]+\.\s?)/g, '\n$1');
+
+            // 2. 連続する改行を整理（3つ以上の改行を2つにするなど）
+            formatted = formatted.replace(/\n{3,}/g, '\n\n');
+
+            // 3. 先頭に余計な改行があれば削除
+            formatted = formatted.trim();
+
+            // 4. もし冒頭の文章（番号の前）と「1.」がくっついている場合のために
+            //    文頭以外にある改行コードを整理して見やすくする
+            //    (上記の正規表現ですでに\nが入っているため、ここでは微調整のみ)
+
+            document.getElementById('output').value = formatted;
+        }
+
+        function copyToClipboard() {
+            const output = document.getElementById('output');
+            output.select();
+            output.setSelectionRange(0, 99999); // モバイル対応
+
+            if (!output.value) return;
+
+            navigator.clipboard.writeText(output.value).then(() => {
+                showMessage("コピーしました！");
+            }).catch(err => {
+                console.error('コピーに失敗しました', err);
+            });
+        }
+
+        function clearText() {
+            document.getElementById('input').value = '';
+            document.getElementById('output').value = '';
+        }
+
+        function showMessage(msg) {
+            const el = document.getElementById('message');
+            el.innerText = msg;
+            el.style.opacity = '1';
+            setTimeout(() => {
+                el.style.opacity = '0';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
